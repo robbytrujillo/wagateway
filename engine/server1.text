@@ -1,0 +1,46 @@
+const express = require("express");
+const http = require("http");
+const socketIo = require("socket.io");
+
+const { Client, LocalAuth } = require("whatsapp-web.js");
+const qrcode = require("qrcode");
+
+const app = express();
+
+const server = http.createServer(app);
+
+const io = socketIo(server, {
+  cors: {
+    origin: "*",
+  },
+});
+
+const client = new Client({
+  authStrategy: new LocalAuth({
+    clientId: "device1",
+  }),
+  puppeteer: {
+    headless: true,
+    args: ["--no-sandbox"],
+  },
+});
+
+client.on("qr", async (qr) => {
+  const qrImage = await qrcode.toDataURL(qr);
+
+  io.emit("qr", qrImage);
+
+  console.log("QR GENERATED");
+});
+
+client.on("ready", () => {
+  io.emit("ready", "WhatsApp Connected");
+
+  console.log("READY");
+});
+
+client.initialize();
+
+server.listen(3000, () => {
+  console.log("Server Running Port 3000");
+});
